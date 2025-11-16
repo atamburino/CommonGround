@@ -1,0 +1,128 @@
+@model csharp.Models.WiseOldMan.Player
+
+@{
+    ViewData["Title"] = "Player Stats";
+}
+
+<div class="container mt-4">
+    <h1 class="mb-4">OSRS Player Stats</h1>
+
+    <!-- Search Form at the top -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-8">
+                    <label for="username" class="form-label">Player Username:</label>
+                    <input type="text" class="form-control" id="username" name="username" placeholder="Enter OSRS username" value="@Model?.Username" required>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100">Search Player</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger">@ViewBag.Error</div>
+    }
+    else if (Model != null)
+    {
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h2 class="mb-0">@Model.DisplayName</h2>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Username:</strong> @Model.Username</p>
+                        <p><strong>Type:</strong> @Model.Type</p>
+                        <p><strong>Build:</strong> @Model.Build</p>
+                        <p><strong>Combat Level:</strong> @Model.CombatLevel</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Total XP:</strong> @Model.Exp.ToString("N0")</p>
+                        <p><strong>EHP:</strong> @Model.Ehp.ToString("F2")</p>
+                        <p><strong>Status:</strong> @Model.Status</p>
+                        <p><strong>Last Updated:</strong> @(Model.UpdatedAt?.ToString("g") ?? "N/A")</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.LatestSnapshot?.Data?.Skills != null)
+        {
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h3 class="mb-0">Skills</h3>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Skill</th>
+                                    <th>Level</th>
+                                    <th>Experience</th>
+                                    <th>Rank</th>
+                                    <th>EHP</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{
+                                    var skills = Model.LatestSnapshot.Data.Skills;
+                                    var skillsList = new List<(string Name, csharp.Models.WiseOldMan.SkillData Data)>
+                                    {
+                                        ("Overall", skills.Overall),
+                                        ("Attack", skills.Attack),
+                                        ("Defence", skills.Defence),
+                                        ("Strength", skills.Strength),
+                                        ("Hitpoints", skills.Hitpoints),
+                                        ("Ranged", skills.Ranged),
+                                        ("Prayer", skills.Prayer),
+                                        ("Magic", skills.Magic),
+                                        ("Cooking", skills.Cooking),
+                                        ("Woodcutting", skills.Woodcutting),
+                                        ("Fletching", skills.Fletching),
+                                        ("Fishing", skills.Fishing),
+                                        ("Firemaking", skills.Firemaking),
+                                        ("Crafting", skills.Crafting),
+                                        ("Smithing", skills.Smithing),
+                                        ("Mining", skills.Mining),
+                                        ("Herblore", skills.Herblore),
+                                        ("Agility", skills.Agility),
+                                        ("Thieving", skills.Thieving),
+                                        ("Slayer", skills.Slayer),
+                                        ("Farming", skills.Farming),
+                                        ("Runecrafting", skills.Runecrafting),
+                                        ("Hunter", skills.Hunter),
+                                        ("Construction", skills.Construction),
+                                    };
+
+                                    foreach (var (name, data) in skillsList)
+                                    {
+                                        <tr class="@(name == "Overall" ? "table-primary fw-bold" : "")">
+                                            <td>@name</td>
+                                            <td>@data.Level</td>
+                                            <td>@data.Experience.ToString("N0")</td>
+                                            <td>@(data.Rank == -1 ? "Unranked" : data.Rank.ToString("N0"))</td>
+                                            <td>@data.Ehp.ToString("F2")</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <!-- Show this when no search has been performed yet -->
+        <div class="alert alert-info">
+            <h4>Welcome!</h4>
+            <p>Enter an OSRS player username above to view their stats from the Wise Old Man API.</p>
+        </div>
+    }
+</div>

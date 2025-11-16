@@ -1,0 +1,230 @@
+@model csharp.Models.WiseOldMan.Group
+
+@{
+    ViewData["Title"] = "Clan Leaderboard";
+}
+
+<div class="container-fluid mt-4">
+    <!-- Group Selection Card -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end" aria-label="Clan leaderboard filters">
+                <div class="col-md-3">
+                    <label id="quick-select-label" class="form-label fw-bold">Quick Select:</label>
+                    <div class="btn-group w-100" role="group" aria-labelledby="quick-select-label">
+                        <a href="/Clan/Leaderboard?groupId=@ViewBag.CommonGroundGroupId"
+                           class="btn @(ViewBag.CurrentGroupId == ViewBag.CommonGroundGroupId ? "btn-primary" : "btn-outline-primary")"
+                           role="button"
+                           aria-label="Select CommonGround clan"
+                           aria-pressed="@(ViewBag.CurrentGroupId == ViewBag.CommonGroundGroupId ? "true" : "false")">
+                            CommonGround
+                        </a>
+                        <a href="/Clan/Leaderboard?groupId=@ViewBag.RisingTideGroupId"
+                           class="btn @(ViewBag.CurrentGroupId == ViewBag.RisingTideGroupId ? "btn-primary" : "btn-outline-primary")"
+                           role="button"
+                           aria-label="Select Rising Tide clan"
+                           aria-pressed="@(ViewBag.CurrentGroupId == ViewBag.RisingTideGroupId ? "true" : "false")">
+                            Rising Tide
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label for="groupId" class="form-label fw-bold">Or Custom Group ID:</label>
+                    <input type="number" class="form-control" id="groupId" name="groupId"
+                           placeholder="Enter group ID" value="@ViewBag.CurrentGroupId"
+                           aria-describedby="groupIdHelp">
+                    <div id="groupIdHelp" class="visually-hidden">Enter a custom Wise Old Man group ID to view that clan's leaderboard</div>
+                </div>
+                <div class="col-md-3">
+                    <label for="period" class="form-label fw-bold">Timeframe:</label>
+                    <select class="form-select" id="period" name="period" aria-describedby="periodHelp">
+                        <option value="">All Time (Total XP)</option>
+                        @if (ViewBag.Period == "week")
+                        {
+                            <option value="week" selected>This Week (Gains)</option>
+                        }
+                        else
+                        {
+                            <option value="week">This Week (Gains)</option>
+                        }
+                        @if (ViewBag.Period == "month")
+                        {
+                            <option value="month" selected>This Month (Gains)</option>
+                        }
+                        else
+                        {
+                            <option value="month">This Month (Gains)</option>
+                        }
+                    </select>
+                    <div id="periodHelp" class="visually-hidden">Choose to view all-time stats or gains for a specific period</div>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-success w-100" aria-label="Load selected clan leaderboard">Load Leaderboard</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (ViewBag.Error != null || Model == null)
+    {
+        <div class="alert alert-danger" role="alert" aria-live="polite">
+            @if (ViewBag.Error != null)
+            {
+                @ViewBag.Error
+            }
+            else
+            {
+                <text>Failed to load clan data. Please try again later.</text>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="display-4">@Model!.Name Leaderboard</h1>
+                <p class="lead">@Model.Description | @Model.MemberCount Members | World @Model.Homeworld</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h3 class="mb-0">
+                    @if (ViewBag.IsGainsView == true)
+                    {
+                        <text>Top Gainers - </text>
+                        @if (ViewBag.Period == "week")
+                        {
+                            <text>This Week</text>
+                        }
+                        else if (ViewBag.Period == "month")
+                        {
+                            <text>This Month</text>
+                        }
+                    }
+                    else
+                    {
+                        <text>Top Players by Total XP</text>
+                    }
+                </h3>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0" aria-label="Clan members leaderboard">
+                        <thead class="table-dark sticky-top">
+                            <tr>
+                                <th scope="col" class="text-center" style="width: 60px;">Rank</th>
+                                <th scope="col">Player</th>
+                                @if (ViewBag.IsGainsView != true)
+                                {
+                                    <th scope="col">Role</th>
+                                }
+                                <th scope="col">Type</th>
+                                <th scope="col">Build</th>
+                                <th scope="col" class="text-end">@(ViewBag.IsGainsView == true ? "XP Gained" : "Total XP")</th>
+                                @if (ViewBag.IsGainsView != true)
+                                {
+                                    <th scope="col" class="text-end">Total Level</th>
+                                    <th scope="col" class="text-end">Combat Level</th>
+                                }
+                                <th scope="col" class="text-end"><abbr title="Efficient Hours Played">EHP</abbr></th>
+                                <th scope="col" class="text-end"><abbr title="Efficient Hours Bossed">EHB</abbr></th>
+                                <th scope="col" class="text-center">Account Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                int position = 1;
+                                foreach (var membership in Model.Memberships)
+                                {
+                                    var player = membership.Player;
+                                    var rowClass = position <= 3 ? "table-warning fw-bold" : "";
+                                    var medalEmoji = position switch
+                                    {
+                                        1 => "🥇",
+                                        2 => "🥈",
+                                        3 => "🥉",
+                                        _ => ""
+                                    };
+
+                                    <tr class="@rowClass">
+                                        <td class="text-center">
+                                            @if (!string.IsNullOrEmpty(medalEmoji))
+                                            {
+                                                <span style="font-size: 1.5rem;" role="img" aria-label="@(position switch { 1 => "First place", 2 => "Second place", 3 => "Third place", _ => "" })">@medalEmoji</span>
+                                                <span class="visually-hidden">Rank @position</span>
+                                            }
+                                            else
+                                            {
+                                                <span>@position</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <a href="/Home/PlayerStats?username=@player.Username" class="text-decoration-none">
+                                                <strong>@player.DisplayName</strong>
+                                            </a>
+                                        </td>
+                                        @if (ViewBag.IsGainsView != true)
+                                        {
+                                            <td>
+                                                <span class="badge bg-secondary">@membership.Role.Replace("_", " ")</span>
+                                            </td>
+                                        }
+                                        <td>
+                                            <span class="badge bg-info text-dark">@player.Type</span>
+                                        </td>
+                                        <td>@player.Build</td>
+                                        <td class="text-end">@player.Exp.ToString("N0")</td>
+                                        @if (ViewBag.IsGainsView != true)
+                                        {
+                                            <td class="text-end">
+                                                @if (player.LatestSnapshot?.Data?.Skills?.Overall != null)
+                                                {
+                                                    @player.LatestSnapshot.Data.Skills.Overall.Level
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td class="text-end">@player.CombatLevel</td>
+                                        }
+                                        <td class="text-end">@player.Ehp.ToString("F1")</td>
+                                        <td class="text-end">@player.Ehb.ToString("F1")</td>
+                                        <td class="text-center">
+                                            @if (player.Status == "active")
+                                            {
+                                                <span class="badge bg-success">Active</span>
+                                            }
+                                            else if (player.Status == "banned")
+                                            {
+                                                <span class="badge bg-danger">Banned</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">@player.Status</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                    position++;
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 text-muted text-center">
+            <small>Last updated: @Model.UpdatedAt.ToString("g") | Data from Wise Old Man API</small>
+        </div>
+    }
+</div>
+
+<style>
+    .sticky-top {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+</style>

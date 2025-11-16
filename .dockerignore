@@ -1,0 +1,33 @@
+# Build artifacts
+**/bin/
+**/obj/
+**/out/
+
+# IDE files
+**/.vs/
+**/.vscode/
+**/.idea/
+*.user
+*.suo
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Docker files themselves
+**/Dockerfile*
+**/docker-compose*
+**/.dockerignore
+
+# Documentation
+README.md
+LICENSE
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test files
+**/*Tests/
+**/TestResults/
